@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Brand colours, fonts and animations are injected by App.jsx via a <style> tag,
+   so Tailwind here only provides layout/utility classes. */
+html, body, #root { height: 100%; }
+body { margin: 0; background: #141010; }

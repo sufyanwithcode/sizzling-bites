@@ -1,0 +1,49 @@
+# One-command local/prod stack: Postgres + Redis + API + web (nginx).
+# Usage:  docker compose up --build   ->  web on http://localhost:8080
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sizzling
+      POSTGRES_PASSWORD: sizzling
+      POSTGRES_DB: sizzling
+    ports:
+      - "5432:5432"   # exposed so DB GUI tools / Prisma Studio can connect from your machine
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sizzling"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://sizzling:sizzling@db:5432/sizzling?schema=public
+      PORT: "4000"
+      JWT_SECRET: change-me-to-a-long-random-string
+      CORS_ORIGIN: "*"
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "4000:4000"   # exposed for direct API testing; the web app uses the nginx proxy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  db-data:

@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+# builds
+dist/
+build/
+# env / secrets
+.env
+.env.*
+!.env.example
+# logs
+*.log
+npm-debug.log*
+# prisma
+backend/prisma/*.db
+# terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+# os / editor
+.DS_Store
+.idea/
+.vscode/

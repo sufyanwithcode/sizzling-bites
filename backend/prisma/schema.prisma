@@ -1,0 +1,157 @@
+// Sizzling Bites — data model
+// Covers: catalogue (categories, menu items), auth/roles, ordering
+// (orders + line items), reservations, reviews, coupons/loyalty, inventory.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+enum OrderType {
+  DELIVERY
+  TAKEAWAY
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  COMPLETED
+  CANCELLED
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  SEATED
+  CANCELLED
+}
+
+enum CouponType {
+  PERCENT
+  FLAT
+}
+
+model Category {
+  id        Int        @id @default(autoincrement())
+  slug      String     @unique
+  name      String
+  icon      String?
+  imageUrl  String?
+  sortOrder Int        @default(0)
+  items     MenuItem[]
+  createdAt DateTime   @default(now())
+}
+
+model MenuItem {
+  id          Int         @id @default(autoincrement())
+  slug        String      @unique
+  name        String
+  description String?
+  price       Int         // price in PKR (whole rupees)
+  isVeg       Boolean     @default(false)
+  isSpicy     Boolean     @default(false)
+  icon        String?
+  imageUrl    String?
+  isAvailable Boolean     @default(true)
+  categoryId  Int
+  category    Category    @relation(fields: [categoryId], references: [id])
+  orderItems  OrderItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([categoryId])
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(CUSTOMER)
+  orders       Order[]
+  createdAt    DateTime @default(now())
+}
+
+model Order {
+  id           Int         @id @default(autoincrement())
+  type         OrderType   @default(DELIVERY)
+  status       OrderStatus @default(PENDING)
+  customerName String
+  phone        String
+  address      String?
+  subtotal     Int
+  deliveryFee  Int         @default(0)
+  total        Int
+  notes        String?
+  userId       Int?
+  user         User?       @relation(fields: [userId], references: [id])
+  items        OrderItem[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model OrderItem {
+  id         Int      @id @default(autoincrement())
+  orderId    Int
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId Int
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  name       String   // snapshot of the item name at order time
+  price      Int      // snapshot of the price at order time
+  quantity   Int      @default(1)
+
+  @@index([orderId])
+}
+
+model Reservation {
+  id        Int               @id @default(autoincrement())
+  name      String
+  phone     String
+  date      String            // yyyy-mm-dd
+  time      String            // HH:mm
+  guests    Int               @default(2)
+  status    ReservationStatus @default(PENDING)
+  notes     String?
+  createdAt DateTime          @default(now())
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  name      String
+  rating    Int      // 1..5
+  comment   String
+  approved  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Coupon {
+  id        Int        @id @default(autoincrement())
+  code      String     @unique
+  type      CouponType @default(PERCENT)
+  value     Int        // percent (0-100) or flat PKR amount
+  active    Boolean    @default(true)
+  expiresAt DateTime?
+  createdAt DateTime   @default(now())
+}
+
+model InventoryItem {
+  id           Int      @id @default(autoincrement())
+  name         String   @unique
+  unit         String   @default("unit")
+  quantity     Float    @default(0)
+  reorderLevel Float    @default(0)
+  updatedAt    DateTime @updatedAt
+}

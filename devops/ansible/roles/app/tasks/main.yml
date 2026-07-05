@@ -1,0 +1,47 @@
+---
+- name: Install prerequisites
+  apt:
+    name: [ca-certificates, curl, git]
+    state: present
+    update_cache: true
+
+- name: Add Docker GPG key
+  apt_key:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    state: present
+
+- name: Add Docker repository
+  apt_repository:
+    repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+    state: present
+
+- name: Install Docker Engine + Compose plugin
+  apt:
+    name: [docker-ce, docker-ce-cli, containerd.io, docker-compose-plugin]
+    state: present
+    update_cache: true
+
+- name: Ensure Docker is running
+  service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Fetch application source
+  git:
+    repo: "https://github.com/sufyanwithcode/sizzling-bites.git"
+    dest: "{{ app_dir }}"
+    version: main
+    force: true
+
+- name: Create .env from example if missing
+  copy:
+    src: "{{ app_dir }}/.env.example"
+    dest: "{{ app_dir }}/.env"
+    remote_src: true
+    force: false
+
+- name: Bring up the stack
+  command: docker compose up -d --build
+  args:
+    chdir: "{{ app_dir }}"

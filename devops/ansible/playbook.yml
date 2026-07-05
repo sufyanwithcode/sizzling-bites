@@ -1,0 +1,6 @@
+---
+- name: Provision host and deploy Sizzling Bites
+  hosts: web
+  become: true
+  roles:
+    - app
